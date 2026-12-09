@@ -10,13 +10,19 @@ const scrypt = promisify(crypto.scrypt);
 const SESSION_COOKIE_NAME = "sid";
 const SESSION_EXPIRY_TIME = 1000 * 60 * 60 * 24;
 
+
+const DUMMY_SALT = crypto.randomBytes(16).toString("hex");
+const DUMMY_PASSWORD_HASH = `${DUMMY_SALT}:${crypto
+  .scryptSync(crypto.randomBytes(32).toString("hex"), DUMMY_SALT, 64)
+  .toString("hex")}`;
+
 const registerUser = async (req, res) => {
   const { username, email, password } = req.body;
 
   // validate the request body;
   if (!username || !email || !password) {
     return res
-      .status(400)
+      .status(422)
       .json({ message: "please provide username, email and password" });
   }
 
@@ -29,7 +35,7 @@ const registerUser = async (req, res) => {
 
   if (userExists) {
     return res
-      .status(400)
+      .status(422)
       .json({ error: "user with this email already exists" });
   }
 
@@ -46,21 +52,30 @@ const registerUser = async (req, res) => {
     .digest("hex");
   const session_time = new Date(Date.now() + SESSION_EXPIRY_TIME);
 
-  // create a new user;
-  const newUser = await prisma.user.create({
-    data: {
-      name: username,
-      email: email,
-      password: passwordHash,
+  let newUser;
+  try {
+    newUser = await prisma.user.create({
+      data: {
+        name: username,
+        email: email,
+        password: passwordHash,
 
-      sessions: {
-        create: {
-          tokenHash: session_token_hash,
-          expiresAt: session_time,
+        sessions: {
+          create: {
+            tokenHash: session_token_hash,
+            expiresAt: session_time,
+          },
         },
       },
-    },
-  });
+    });
+  } catch (error) {
+    if (error?.code === "P2002") {
+      return res
+        .status(422)
+        .json({ error: "user with this email already exists" });
+    }
+    throw error;
+  }
 
   // setting the session id into cookies
   res.cookie(SESSION_COOKIE_NAME, session_token, {
@@ -89,7 +104,7 @@ const loginUser = async (req, res) => {
 
   // if the email and password is empty
   if (!email || !password) {
-    return res.status(400).json({
+    return res.status(422).json({
       message: "Please provide the email and password",
     });
   }
@@ -99,11 +114,6 @@ const loginUser = async (req, res) => {
     where: { email: email },
   });
 
-  if (!userExists) {
-    res.status(401).json({
-      message: "Invalid Email and Password",
-    });
-  }
 
   // compare password is same or not
   const passwordMatches = await passwordVarification(
@@ -116,7 +126,7 @@ const loginUser = async (req, res) => {
 
   // if user requested with wrong credentials, sent this message
   if (!userExists || !passwordMatches) {
-    return res.status(401).json({ message: "Invalid email or password" });
+    return res.status(422).json({ message: "Invalid email or password" });
   }
 
   // grab the old sessiontoken
@@ -179,7 +189,7 @@ const logoutUser = async (req, res) => {
       .createHash("sha256")
       .update(sessionToken)
       .digest("hex");
-    await prisma.session.deleteMany({
+    await prisma.session.delete({
       where: {
         tokenHash: sessionTokenHash,
       },
@@ -199,5 +209,10 @@ const logoutUser = async (req, res) => {
     message: "User logged Out Successfully",
   });
 };
+
+
+
+
+
 
 export { registerUser, loginUser, logoutUser };
