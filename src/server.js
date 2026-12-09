@@ -3,8 +3,9 @@ import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
 import movieRoutes from './Routes/movieRoutes.js';
 import authRoutes from "./Routes/authRoutes.js";
+import watchlistRoutes from "./Routes/watchlistRoutes.js";
 import { disconnectDB } from "./config/db.js";
-
+import authMiddleware from "./middleware/auth.js";
 dotenv.config();
 
 const app = express();
@@ -20,6 +21,7 @@ app.use(cookieParser());
 // api routes
 app.use('/api', movieRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/watchlist', watchlistRoutes);
 
 
 
@@ -28,6 +30,12 @@ const PORT = process.env.PORT || 5001;
 const server = app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
 });
+
+app.get('/authmid', authMiddleware, (req, res) => {
+    res.status(200).json({message:"this is for authentic user"});
+    console.log(req.user);
+})
+
 
 // handle unhandled promise rejections error (e.g database connection errors);
 process.on('unhandledRejection', (error) => {

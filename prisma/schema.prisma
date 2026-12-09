@@ -26,7 +26,6 @@ model User {
 }
 
 // session schema
-
 model Session {
   id        String   @id @default(uuid())
   tokenHash String   @unique @map("session_id")
@@ -69,7 +68,8 @@ model Watchlist {
   id      String            @id @default(uuid())
   userId  String
   movieId String
-  status  WatchListStatus[] // Possible values: "to_watch", "watching", "watched"
+  status  WatchListStatus @default(PLANNED)
+  rating  Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -77,11 +77,12 @@ model Watchlist {
   // relations
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  @@unique([userId, movieId]) // Ensure a user can only have one entry per movie in their watchlist
 }
 
 // Enum for watchlist status
 enum WatchListStatus {
-  to_watch
-  watching
-  watched
+  PLANNED
+  WATCHING
+  WATCHED
 }
