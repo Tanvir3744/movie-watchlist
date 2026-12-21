@@ -2,7 +2,7 @@ import { prisma } from "../config/db.js";
 import crypto from "node:crypto";
 import { promisify } from "node:util";
 import { passwordVarification } from "../utils/passworVerify.js";
-import path from "node:path";
+
 
 const scrypt = promisify(crypto.scrypt);
 
@@ -138,7 +138,7 @@ const loginUser = async (req, res) => {
       .update(oldSessionToken)
       .digest("hex");
 
-    await prisma.session.deleteMany({
+    await prisma.session.delete({
       where: {
         tokenHash: oldSessionTokenHash,
       },
