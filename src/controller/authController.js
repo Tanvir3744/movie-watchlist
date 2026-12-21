@@ -138,7 +138,11 @@ const loginUser = async (req, res) => {
       .update(oldSessionToken)
       .digest("hex");
 
-    await prisma.session.delete({
+    // CHANGED: delete -> deleteMany. delete() throws P2025 when the old cookie's
+    // session is already gone (expired, logged out, user deleted), which made
+    // login fail with a 500. deleteMany() just deletes 0 rows instead.
+    // tokenHash is @unique, so it still removes at most this one session.
+    await prisma.session.deleteMany({
       where: {
         tokenHash: oldSessionTokenHash,
       },
@@ -189,7 +193,9 @@ const logoutUser = async (req, res) => {
       .createHash("sha256")
       .update(sessionToken)
       .digest("hex");
-    await prisma.session.delete({
+    // CHANGED: delete -> deleteMany, so logging out with an old cookie whose
+    // session no longer exists returns 200 instead of crashing with a 500.
+    await prisma.session.deleteMany({
       where: {
         tokenHash: sessionTokenHash,
       },
