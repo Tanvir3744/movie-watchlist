@@ -4,7 +4,7 @@ import { prisma } from "../config/db.js";
 // GET /api/movies?page=1&limit=20
 const getAllMovies = async (req, res) => {
   try {
-    const { page, limit } = req.body;
+    const { page, limit } = req.validatedQuery;
 
     const [movies, total] = await Promise.all([
       prisma.movie.findMany({

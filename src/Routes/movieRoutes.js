@@ -7,6 +7,6 @@ import { getMoviesQuerySchema } from "../validators/movie_zod_validation.js";
 const router = express.Router();
 
 
-router.get('/movies', validateRequest(getMoviesQuerySchema), getAllMovies);
+router.get('/movies', validateRequest(getMoviesQuerySchema, "query"), getAllMovies);
 
 export default router;
