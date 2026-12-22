@@ -26,6 +26,7 @@ app.use(cookieParser());
 app.use('/api', movieRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/watchlist', watchlistRoutes);
+app.use('/api', movieRoutes);
 
 // STEP 0: removed the "/authmid" test route. It was only for testing the
 // auth middleware and it logged the full user record (incl. password hash).
@@ -36,10 +37,6 @@ app.use('/api/watchlist', watchlistRoutes);
 export default app;
 
 
-// STEP 0: Vercel sets VERCEL=1. Only start a long-running server and the
-// process handlers on your own computer (or another normal server host).
-// On Vercel there is no server to start, and process.exit() in these handlers
-// would kill the function in the middle of other requests.
 if (!process.env.VERCEL) {
     const PORT = process.env.PORT || 5001;
 
