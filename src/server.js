@@ -23,7 +23,6 @@ app.use(cookieParser());
 
 
 // api routes
-app.use('/api', movieRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/watchlist', watchlistRoutes);
 app.use('/api', movieRoutes);
