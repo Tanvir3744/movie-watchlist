@@ -5,14 +5,12 @@ import movieRoutes from './Routes/movieRoutes.js';
 import authRoutes from "./Routes/authRoutes.js";
 import watchlistRoutes from "./Routes/watchlistRoutes.js";
 import { disconnectDB } from "./config/db.js";
+// POSTER UPLOAD: central error handler (AppError, multer errors, 500s)
+import { errorHandler } from "./middleware/errorHandler.js";
 dotenv.config();
 
 const app = express();
 
-// STEP 0: Vercel (and most hosts) sit in front of the app as a proxy.
-// Trusting one proxy hop makes req.ip the real visitor's IP instead of the
-// proxy's, which rate limiting and logging need. "1" = trust exactly one hop,
-// so a visitor can't fake their IP with their own X-Forwarded-For header.
 app.set("trust proxy", 1);
 
 //body parser middleware;
@@ -23,17 +21,13 @@ app.use(cookieParser());
 
 
 // api routes
-app.use('/api', movieRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/watchlist', watchlistRoutes);
 app.use('/api', movieRoutes);
 
-// STEP 0: removed the "/authmid" test route. It was only for testing the
-// auth middleware and it logged the full user record (incl. password hash).
 
+app.use(errorHandler);
 
-// STEP 0: Vercel runs the app by importing this export and calling it once
-// per request. It must be at the top level (not inside the "if" below).
 export default app;
 
 

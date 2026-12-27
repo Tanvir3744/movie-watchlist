@@ -14,4 +14,10 @@ const getMoviesQuerySchema = z.object({
     .default(20),
 });
 
-export {getMoviesQuerySchema};
+// POSTER UPLOAD: validates the :id in /movies/:id/poster.
+// A bad id ("abc") gets a 400 here, before Prisma or multer run.
+const movieIdParamsSchema = z.object({
+  id: z.uuid("id must be a valid movie id"),
+});
+
+export {getMoviesQuerySchema, movieIdParamsSchema};

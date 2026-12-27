@@ -6,24 +6,24 @@ const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 const userId = "2d294f12-0825-4ace-9bc6-6c8682ce33af";
 
+// CHANGED: removed the fake "https://example.com/..." posterUrl from every
+// movie. Seeded movies start without a poster; an admin uploads real ones
+// with PUT /api/movies/:id/poster (stored in Cloudinary).
 const movies = [
-     {
+    {
     title: "The Matrix",
     overview: "A computer hacker learns about the true nature of reality.",
     releaseYear: 1999,
     genres: ["Action", "Sci-Fi"],
     runtime: 136,
-    posterUrl: "https://example.com/matrix.jpg",
     createdBy: userId,
   },
   {
     title: "Inception",
-    overview:
-      "A thief who steals corporate secrets through dream-sharing technology.",
+    overview:"A thief who steals corporate secrets through dream-sharing technology.",
     releaseYear: 2010,
     genres: ["Action", "Sci-Fi", "Thriller"],
     runtime: 148,
-    posterUrl: "https://example.com/inception.jpg",
     createdBy: userId,
   },
   {
@@ -32,7 +32,6 @@ const movies = [
     releaseYear: 2008,
     genres: ["Action", "Crime", "Drama"],
     runtime: 152,
-    posterUrl: "https://example.com/darkknight.jpg",
     createdBy: userId,
   },
   {
@@ -41,7 +40,6 @@ const movies = [
     releaseYear: 1994,
     genres: ["Crime", "Drama"],
     runtime: 154,
-    posterUrl: "https://example.com/pulpfiction.jpg",
     createdBy: userId,
   },
   {
@@ -50,7 +48,6 @@ const movies = [
     releaseYear: 2014,
     genres: ["Adventure", "Drama", "Sci-Fi"],
     runtime: 169,
-    posterUrl: "https://example.com/interstellar.jpg",
     createdBy: userId,
   },
   {
@@ -59,7 +56,6 @@ const movies = [
     releaseYear: 1994,
     genres: ["Drama"],
     runtime: 142,
-    posterUrl: "https://example.com/shawshank.jpg",
     createdBy: userId,
   },
   {
@@ -69,7 +65,6 @@ const movies = [
     releaseYear: 1999,
     genres: ["Drama"],
     runtime: 139,
-    posterUrl: "https://example.com/fightclub.jpg",
     createdBy: userId,
   },
   {
@@ -79,7 +74,6 @@ const movies = [
     releaseYear: 1994,
     genres: ["Drama", "Romance"],
     runtime: 142,
-    posterUrl: "https://example.com/forrestgump.jpg",
     createdBy: userId,
   },
   {
@@ -89,7 +83,6 @@ const movies = [
     releaseYear: 1972,
     genres: ["Crime", "Drama"],
     runtime: 175,
-    posterUrl: "https://example.com/godfather.jpg",
     createdBy: userId,
   },
   {
@@ -98,7 +91,6 @@ const movies = [
     releaseYear: 1990,
     genres: ["Biography", "Crime", "Drama"],
     runtime: 146,
-    posterUrl: "https://example.com/goodfellas.jpg",
     createdBy: userId,
   },
 ]
@@ -113,7 +105,23 @@ const main = async () => {
         throw new Error(`Cannot seed movies: user ${userId} does not exist.`);
     }
 
+    let created = 0;
+    let skipped = 0;
+
     for (const movie of movies){
+        // CHANGED: skip movies that are already in the database, so running
+        // the seed again doesn't create duplicates. title isn't @unique in the
+        // schema, so findFirst (not findUnique) is used.
+        const existing = await prisma.movie.findFirst({
+            where: { title: movie.title },
+            select: { id: true },
+        });
+        if (existing) {
+            console.log(`Skipped (already exists): ${movie.title}`);
+            skipped++;
+            continue;
+        }
+
         const { releaseYear, ...movieData } = movie;
         await prisma.movie.create({
             data: {
@@ -123,8 +131,9 @@ const main = async () => {
             }
         });
         console.log(`Created movie: ${movie.title}`);
+        created++;
     };
-    console.log("Seeding finished.");
+    console.log(`Seeding finished: ${created} created, ${skipped} skipped.`);
 };
 
 main().catch((error) => {
