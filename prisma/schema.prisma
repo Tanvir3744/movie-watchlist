@@ -18,6 +18,7 @@ model User {
   name           String
   email          String      @unique
   password       String
+  role           Role        @default(USER)
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
   movies         Movie[]     @relation("MovieCreator")
@@ -40,16 +41,19 @@ model Session {
 }
 
 model Movie {
-  id          String    @id @default(uuid())
-  title       String
-  description String
-  overview    String?   @db.Text
-  releaseDate DateTime? @map("release_date") @db.Date
-  genres      String[]  @default([])
-  runtime     Int?      @db.Integer
-  posterUrl   String?   @map("poster_url")
-  createdBy   String?   @map("created_by")
-  ratingCount Int?      @map("rating_count") @db.Integer
+  id             String    @id @default(uuid())
+  title          String
+  description    String
+  overview       String?   @db.Text
+  releaseDate    DateTime? @map("release_date") @db.Date
+  genres         String[]  @default([])
+  runtime        Int?      @db.Integer
+  posterUrl      String?   @map("poster_url")
+  posterPublicId String?   @map("poster_public_id")
+  posterWidth    Int?      @map("poster_width")
+  posterHeight   Int?      @map("poster_height")
+  createdBy      String?   @map("created_by")
+  ratingCount    Int?      @map("rating_count") @db.Integer
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -65,7 +69,7 @@ model Movie {
 }
 
 model Watchlist {
-  id      String            @id @default(uuid())
+  id      String          @id @default(uuid())
   userId  String
   movieId String
   status  WatchListStatus @default(PLANNED)
@@ -77,7 +81,14 @@ model Watchlist {
   // relations
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
   @@unique([userId, movieId]) // Ensure a user can only have one entry per movie in their watchlist
+}
+
+// POSTER UPLOAD: user roles (used by the authorize middleware)
+enum Role {
+  USER
+  ADMIN
 }
 
 // Enum for watchlist status
