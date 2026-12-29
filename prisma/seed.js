@@ -6,9 +6,6 @@ const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 const userId = "2d294f12-0825-4ace-9bc6-6c8682ce33af";
 
-// CHANGED: removed the fake "https://example.com/..." posterUrl from every
-// movie. Seeded movies start without a poster; an admin uploads real ones
-// with PUT /api/movies/:id/poster (stored in Cloudinary).
 const movies = [
     {
     title: "The Matrix",
@@ -109,9 +106,6 @@ const main = async () => {
     let skipped = 0;
 
     for (const movie of movies){
-        // CHANGED: skip movies that are already in the database, so running
-        // the seed again doesn't create duplicates. title isn't @unique in the
-        // schema, so findFirst (not findUnique) is used.
         const existing = await prisma.movie.findFirst({
             where: { title: movie.title },
             select: { id: true },
