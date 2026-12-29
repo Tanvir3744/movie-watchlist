@@ -138,10 +138,6 @@ const loginUser = async (req, res) => {
       .update(oldSessionToken)
       .digest("hex");
 
-    // CHANGED: delete -> deleteMany. delete() throws P2025 when the old cookie's
-    // session is already gone (expired, logged out, user deleted), which made
-    // login fail with a 500. deleteMany() just deletes 0 rows instead.
-    // tokenHash is @unique, so it still removes at most this one session.
     await prisma.session.deleteMany({
       where: {
         tokenHash: oldSessionTokenHash,
@@ -217,8 +213,16 @@ const logoutUser = async (req, res) => {
 };
 
 
+const getMe = (req, res) => {
+  // authMiddleware already put the user on req.user
+  const { id, name, email } = req.user;
+  res.status(200).json({
+    status: "success",
+    data: { user: { id, username: name, email } },
+  });
+};
 
 
 
 
-export { registerUser, loginUser, logoutUser };
+export { registerUser, loginUser, logoutUser, getMe };
