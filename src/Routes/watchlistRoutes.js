@@ -5,9 +5,10 @@ import { updateWatchlistItemSchema, createWatchlistItemSchema } from "../validat
 import {createWatchlist, deleteWatchlistItem, getWatchlistItems, updateWatchlistItem} from '../controller/watchlistController.js';
 const router = express.Router();
 
-router.post("/create-watchlist", validateRequest(createWatchlistItemSchema), authMiddleware, createWatchlist);
+// authMiddleware first: check who the user is (401) before validating the body (400)
+router.post("/create-watchlist", authMiddleware, validateRequest(createWatchlistItemSchema), createWatchlist);
 router.get("/get-watchlist", authMiddleware, getWatchlistItems);
-router.put("/update-watchlist/:id", validateRequest(updateWatchlistItemSchema), authMiddleware, updateWatchlistItem);
+router.put("/update-watchlist/:id", authMiddleware, validateRequest(updateWatchlistItemSchema), updateWatchlistItem);
 router.delete("/delete-watchlist/:id", authMiddleware, deleteWatchlistItem);
 
 export default router;
