@@ -20,15 +20,13 @@ const createWatchlistItemSchema = z.object({
         ? { message: "movieId is required" }
         : { message: "Invalid Movie id" },
   }),
-  userId: z.string().uuid({
-    error: (iss) =>
-      iss.input === undefined
-        ? { message: "userId is required" }
-        : { message: "Invalid User id" },
-  }),
-  status: z.enum(["PLANNED", "WATCHING", "WATCHED"], {
-    error: () => ({ message: `Invalid Value for status` }),
-  }),
+  // No userId here: the controller takes the user from the session (req.user.id)
+  // Optional: the controller defaults it to "PLANNED"
+  status: z
+    .enum(["PLANNED", "WATCHING", "WATCHED"], {
+      error: () => ({ message: `Invalid Value for status` }),
+    })
+    .optional(),
   rating: z.coerce
     .number()
     .int("Rating must be a number")
