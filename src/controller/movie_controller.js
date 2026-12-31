@@ -3,6 +3,31 @@ import { uploadImage, deleteImage } from "../services/upload.service.js";
 
 const POSTER_FOLDER = "movie-server/posters";
 
+
+
+const getSingleMovie = async (req, res) => {
+  const {id} = req.validatedParams;
+  
+  const movie = await prisma.movie.findUnique({
+    where: {id}, 
+    include: {
+      creator: {
+        select: {id: true, name : true}
+      },
+       _count: {
+          select: {watchlistItems: true}
+       }
+    }
+  });
+
+   if (!movie) {
+    return res.status(404).json({ message: "Movie not found" });
+  }
+
+  return res.status(200).json({ status: "success", data: movie });
+};
+
+
 // GET /api/movies?page=1&limit=20
 const getAllMovies = async (req, res) => {
   try {
@@ -49,6 +74,7 @@ const uploadMoviePoster = async (req, res) => {
     where: { id: movieId },
     select: { id: true, posterPublicId: true },
   });
+  
   if (!movie) {
     return res.status(404).json({ message: "Movie not found" });
   }
@@ -101,4 +127,4 @@ const deleteMoviePoster = async (req, res) => {
   return res.status(200).json({ status: "success", data: updatedMovie });
 };
 
-export { getAllMovies, uploadMoviePoster, deleteMoviePoster };
+export { getSingleMovie, getAllMovies, uploadMoviePoster, deleteMoviePoster };
