@@ -1,5 +1,5 @@
 import express from "express";
-import { getAllMovies, uploadMoviePoster, deleteMoviePoster } from "../controller/movie_controller.js";
+import { getAllMovies, uploadMoviePoster, deleteMoviePoster, getSingleMovie } from "../controller/movie_controller.js";
 import { validateRequest } from "../middleware/validateRequest.js";
 import { getMoviesQuerySchema, movieIdParamsSchema } from "../validators/movie_zod_validation.js";
 // POSTER UPLOAD: auth, role check and multer middleware
@@ -12,7 +12,7 @@ const router = express.Router();
 
 
 router.get('/movies', validateRequest(getMoviesQuerySchema, "query"), getAllMovies);
-
+router.get('/movie/:id', validateRequest(movieIdParamsSchema, "params"), getSingleMovie);
 
 router.put(
   '/movies/:id/poster',
